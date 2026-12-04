@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CloudOps Hub | Infrastructure Dashboard</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- Header -->
+        <header>
+            <h1>☁️ CloudOps Hub</h1>
+            <p>DevSecOps Infrastructure Management Platform</p>
+        </header>
+
+        <!-- Dashboard -->
+        <main>
+
+            <section class="dashboard">
+                <h2>Infrastructure Dashboard</h2>
+                <p>Monitor your deployments and application health.</p>
+
+                <div class="dashboard-cards">
+
+                    <div class="card">
+                        <h3>Application</h3>
+                        <p><strong>CloudOps Hub</strong></p>
+                    </div>
+
+                    <div class="card">
+                        <h3>Environment</h3>
+                        <p><strong>Development</strong></p>
+                    </div>
+
+                    <div class="card">
+                        <h3>Deployment Records</h3>
+                        <p><strong>{{ deployments|length }}</strong></p>
+                    </div>
+
+                    <div class="card">
+                        <h3>Application Status</h3>
+                        <p class="healthy">● Healthy</p>
+                    </div>
+
+                </div

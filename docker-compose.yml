@@ -1,0 +1,45 @@
+services:
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+
+    container_name: cloudops-web
+
+    ports:
+      - "5000:5000"
+
+    environment:
+      DATABASE_URL: postgresql+psycopg2://cloudops:cloudops_dev@db:5432/cloudops
+      APP_ENV: development
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+
+    container_name: cloudops-db
+
+    environment:
+      POSTGRES_DB: cloudops
+      POSTGRES_USER: cloudops
+      POSTGRES_PASSWORD: cloudops_dev
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cloudops -d cloudops"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
