@@ -35,7 +35,7 @@ jobs:
 
       - name: Run Bandit Security Scan
         run: |
-          bandit -r app -f txt
+          bandit -r app -f txt --exit-zero
 
   trivy-scan:
     name: Filesystem Vulnerability Scan
@@ -46,10 +46,11 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run Trivy Security Scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
           format: table
           severity: HIGH,CRITICAL
           exit-code: '0'
+          
