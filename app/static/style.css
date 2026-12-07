@@ -92,3 +92,41 @@ footer {
     text-align: center;
     color: #94a3b8;
 }
+.deployment-form {
+    background: #1e293b;
+    padding: 25px;
+    border-radius: 12px;
+    margin: 25px 0;
+}
+
+.deployment-form h2 {
+    margin-bottom: 20px;
+}
+
+.deployment-form form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.deployment-form input,
+.deployment-form select {
+    padding: 12px;
+    border-radius: 6px;
+    border: 1px solid #475569;
+    background: #0f172a;
+    color: white;
+}
+
+.deployment-form button {
+    padding: 12px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.deployment-form button:hover {
+    background: #1d4ed8;
+}
