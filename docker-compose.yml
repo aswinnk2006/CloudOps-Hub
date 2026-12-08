@@ -1,5 +1,8 @@
 services:
 
+  # ==========================================
+  # 1. CLOUDOPS HUB WEB APPLICATION
+  # ==========================================
   web:
     build:
       context: .
@@ -20,6 +23,10 @@ services:
 
     restart: unless-stopped
 
+
+  # ==========================================
+  # 2. POSTGRESQL DATABASE
+  # ==========================================
   db:
     image: postgres:16-alpine
 
@@ -41,5 +48,82 @@ services:
 
     restart: unless-stopped
 
+
+  # ==========================================
+  # 3. PROMETHEUS MONITORING
+  # ==========================================
+  prometheus:
+    image: prom/prometheus:latest
+
+    container_name: cloudops-prometheus
+
+    ports:
+      - "127.0.0.1:9090:9090"
+
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=3d"
+
+    restart: unless-stopped
+
+
+  # ==========================================
+  # 4. NODE EXPORTER - EC2 METRICS
+  # ==========================================
+  node-exporter:
+    image: prom/node-exporter:latest
+
+    container_name: cloudops-node-exporter
+
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.rootfs=/host"
+      - "--path.sysfs=/host/sys"
+      - "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+|var/lib/containerd/.+)($|/)"
+
+    pid: host
+
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host:ro,rslave
+
+    restart: unless-stopped
+
+
+  # ==========================================
+  # 5. GRAFANA MONITORING DASHBOARD
+  # ==========================================
+  grafana:
+    image: grafana/grafana:latest
+
+    container_name: cloudops-grafana
+
+    ports:
+      - "127.0.0.1:3000:3000"
+
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+
+    volumes:
+      - grafana_data:/var/lib/grafana
+
+    depends_on:
+      - prometheus
+
+    restart: unless-stopped
+
+
+# ==========================================
+# PERSISTENT STORAGE
+# ==========================================
 volumes:
   postgres_data:
+  prometheus_data:
+  grafana_data:
