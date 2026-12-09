@@ -1,3 +1,4 @@
+```groovy
 pipeline {
     agent any
 
@@ -39,6 +40,17 @@ pipeline {
             }
         }
 
+        stage('Docker Build') {
+            steps {
+                sh '''
+                    docker build \
+                      -t cloudops-hub-jenkins:latest \
+                      -f docker/Dockerfile .
+
+                    docker image inspect cloudops-hub-jenkins:latest
+                '''
+            }
+        }
     }
 
     post {
@@ -49,5 +61,10 @@ pipeline {
         failure {
             echo 'CloudOps Hub Jenkins Pipeline FAILED!'
         }
+
+        always {
+            echo 'Jenkins Pipeline Execution Completed'
+        }
     }
 }
+```
