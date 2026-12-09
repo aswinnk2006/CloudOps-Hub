@@ -53,4 +53,3 @@ jobs:
           format: table
           severity: HIGH,CRITICAL
           exit-code: '0'
-  ssh -i "C:\Users\rc\Downloads\DEVOPS\aswin'awskey.pem" ubuntu@18.206.209.17      

@@ -5,7 +5,3 @@ venv/
 *.db
 instance/*.db
 .pytest_cache/
-.terraform/
-*.tfstate
-*.tfstate.backup
-terraform.tfvars
