@@ -34,7 +34,7 @@ pipeline {
         stage('Security Scan') {
             steps {
                 sh '''
-                    .venv/bin/python -m bandit -r app -f txt --exit-zero
+                    .venv/bin/python -m bandit -r app -x app/tests -f txt
                 '''
             }
         }

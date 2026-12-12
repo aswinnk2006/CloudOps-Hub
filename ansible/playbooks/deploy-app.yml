@@ -1,0 +1,158 @@
+---
+- name: Deploy CloudOps Hub to existing servers
+  hosts: cloudops
+  become: true
+  gather_facts: false
+
+  vars:
+    cloudops_container_name: cloudops-hub
+    cloudops_image: ghcr.io/aswinnk2006/cloudops-hub:latest
+    cloudops_host_port: 5000
+    cloudops_data_directory: /var/lib/cloudops-hub
+    cloudops_database_url: sqlite:////data/cloudops.db
+    cloudops_app_environment: production
+    cloudops_container_uid: 1000
+    cloudops_container_gid: 1000
+    cloudops_deploy_fingerprint: >-
+      {{ [cloudops_host_port | string, cloudops_data_directory,
+          cloudops_database_url, cloudops_app_environment,
+          cloudops_container_uid, cloudops_container_gid] | to_json | hash('sha256') }}
+
+  tasks:
+    - name: Validate deployment settings
+      ansible.builtin.assert:
+        that:
+          - cloudops_container_name | length > 0
+          - cloudops_image | length > 0
+          - cloudops_host_port | int >= 1
+          - cloudops_host_port | int <= 65535
+          - cloudops_data_directory is match('^/')
+        fail_msg: Set a valid image, port, and absolute data directory before deployment.
+
+    - name: Ensure the application data directory is writable by the image user
+      ansible.builtin.file:
+        path: "{{ cloudops_data_directory }}"
+        state: directory
+        owner: "{{ cloudops_container_uid }}"
+        group: "{{ cloudops_container_gid }}"
+        mode: "0750"
+
+    - name: Pull the configured application image
+      ansible.builtin.command:
+        argv:
+          - docker
+          - pull
+          - "{{ cloudops_image }}"
+      register: cloudops_image_pull
+      changed_when: "'Downloaded newer image' in cloudops_image_pull.stdout"
+
+    - name: Inspect the pulled application image
+      ansible.builtin.command:
+        argv:
+          - docker
+          - image
+          - inspect
+          - --format
+          - "{{ '{{.Id}}' }}"
+          - "{{ cloudops_image }}"
+      register: cloudops_image_inspect
+      changed_when: false
+
+    - name: Find an existing application container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - container
+          - ls
+          - --all
+          - --quiet
+          - --filter
+          - "name=^/{{ cloudops_container_name }}$"
+      register: cloudops_container_id
+      changed_when: false
+
+    - name: Initialize the application database
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - --rm
+          - --volume
+          - "{{ cloudops_data_directory }}:/data:rw"
+          - --env
+          - "DATABASE_URL={{ cloudops_database_url }}"
+          - --entrypoint
+          - python
+          - "{{ cloudops_image }}"
+          - -m
+          - flask
+          - --app
+          - app.app
+          - init-db
+
+    - name: Inspect the existing application container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - inspect
+          - "{{ cloudops_container_id.stdout }}"
+      register: cloudops_container_inspect
+      changed_when: false
+      when: cloudops_container_id.stdout | length > 0
+
+    - name: Record the existing container configuration
+      ansible.builtin.set_fact:
+        cloudops_existing_container: "{{ cloudops_container_inspect.stdout | from_json | first }}"
+      when: cloudops_container_id.stdout | length > 0
+
+    - name: Remove a stopped or outdated application container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - container
+          - rm
+          - --force
+          - "{{ cloudops_container_id.stdout }}"
+      when:
+        - cloudops_container_id.stdout | length > 0
+        - >-
+          cloudops_existing_container.Image != cloudops_image_inspect.stdout
+          or not cloudops_existing_container.State.Running
+          or (cloudops_existing_container.Config.Labels | default({}, true)).get('com.cloudops-hub.config-sha', '') != cloudops_deploy_fingerprint
+
+    - name: Start the application container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - --detach
+          - --name
+          - "{{ cloudops_container_name }}"
+          - --label
+          - "com.cloudops-hub.config-sha={{ cloudops_deploy_fingerprint }}"
+          - --restart
+          - unless-stopped
+          - --publish
+          - "{{ cloudops_host_port }}:5000"
+          - --env
+          - "APP_ENV={{ cloudops_app_environment }}"
+          - --env
+          - "DATABASE_URL={{ cloudops_database_url }}"
+          - --volume
+          - "{{ cloudops_data_directory }}:/data:rw"
+          - "{{ cloudops_image }}"
+      when: >-
+        cloudops_container_id.stdout | length == 0
+        or cloudops_existing_container.Image != cloudops_image_inspect.stdout
+        or not cloudops_existing_container.State.Running
+        or (cloudops_existing_container.Config.Labels | default({}, true)).get('com.cloudops-hub.config-sha', '') != cloudops_deploy_fingerprint
+
+    - name: Verify the application health endpoint
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ cloudops_host_port }}/health"
+        method: GET
+        status_code: 200
+      register: cloudops_health_check
+      retries: 30
+      delay: 2
+      until: cloudops_health_check.status | default(0) == 200

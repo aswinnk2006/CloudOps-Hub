@@ -1,0 +1,20 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cloudops-hub
+  namespace: cloudops-hub
+  labels:
+    app.kubernetes.io/name: cloudops-hub
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: cloudops-hub.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: cloudops-hub
+                port:
+                  number: 80

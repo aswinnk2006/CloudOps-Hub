@@ -1,0 +1,59 @@
+---
+- name: Install Docker Engine on CloudOps Hub servers
+  hosts: cloudops
+  become: true
+  gather_facts: true
+
+  vars:
+    docker_apt_arch: >-
+      {{ {'x86_64': 'amd64', 'aarch64': 'arm64', 'armv7l': 'armhf',
+          'ppc64le': 'ppc64el', 's390x': 's390x'}.get(ansible_architecture, '') }}
+    docker_repository_url: "https://download.docker.com/linux/{{ ansible_distribution | lower }}"
+    docker_apt_keyring: /etc/apt/keyrings/docker.asc
+
+  tasks:
+    - name: Verify the target platform is supported
+      ansible.builtin.assert:
+        that:
+          - ansible_os_family == "Debian"
+          - ansible_distribution in ["Debian", "Ubuntu"]
+          - docker_apt_arch | length > 0
+        fail_msg: Docker installation supports Debian or Ubuntu on a supported Docker architecture.
+
+    - name: Ensure the APT keyring directory exists
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Download Docker's official APT signing key
+      ansible.builtin.get_url:
+        url: "{{ docker_repository_url }}/gpg"
+        dest: "{{ docker_apt_keyring }}"
+        mode: "0644"
+
+    - name: Configure the official Docker APT repository
+      ansible.builtin.apt_repository:
+        repo: >-
+          deb [arch={{ docker_apt_arch }} signed-by={{ docker_apt_keyring }}]
+          {{ docker_repository_url }} {{ ansible_distribution_release }} stable
+        filename: docker
+        state: present
+        update_cache: true
+
+    - name: Install Docker Engine and Compose v2
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present
+        update_cache: true
+
+    - name: Enable and start Docker
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true

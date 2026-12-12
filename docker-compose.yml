@@ -11,10 +11,10 @@ services:
     container_name: cloudops-web
 
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
 
     environment:
-      DATABASE_URL: postgresql+psycopg2://cloudops:cloudops_dev@db:5432/cloudops
+      DATABASE_URL: postgresql+psycopg2://cloudops:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/cloudops
       APP_ENV: development
 
     depends_on:
@@ -35,7 +35,7 @@ services:
     environment:
       POSTGRES_DB: cloudops
       POSTGRES_USER: cloudops
-      POSTGRES_PASSWORD: cloudops_dev
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
 
     volumes:
       - postgres_data:/var/lib/postgresql/data

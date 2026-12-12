@@ -34,8 +34,7 @@ jobs:
           pip install bandit
 
       - name: Run Bandit Security Scan
-        run: |
-          bandit -r app -f txt --exit-zero
+        run: bandit -r app -x app/tests -f txt
 
   trivy-scan:
     name: Filesystem Vulnerability Scan
@@ -51,5 +50,4 @@ jobs:
           scan-type: fs
           scan-ref: .
           format: table
-          severity: HIGH,CRITICAL
-          exit-code: '0'
+          exit-code: '1'

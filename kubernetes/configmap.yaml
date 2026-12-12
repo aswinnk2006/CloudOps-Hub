@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloudops-hub-config
+  namespace: cloudops-hub
+  labels:
+    app.kubernetes.io/name: cloudops-hub
+data:
+  APP_ENV: development
+  POSTGRES_DB: cloudops

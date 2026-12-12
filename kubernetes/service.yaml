@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloudops-hub
+  namespace: cloudops-hub
+  labels:
+    app.kubernetes.io/name: cloudops-hub
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: cloudops-hub
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
